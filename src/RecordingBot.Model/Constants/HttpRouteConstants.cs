@@ -34,5 +34,10 @@ namespace RecordingBot.Model.Constants
         /// The route for getting the call.
         /// </summary>
         public const string CALL_ROUTE = CALLS + "/{callLegId}";
+
+        /// <summary>
+        /// The route for the health endpoint.
+        /// </summary>
+        public const string HEALTH = "health";
     }
 }

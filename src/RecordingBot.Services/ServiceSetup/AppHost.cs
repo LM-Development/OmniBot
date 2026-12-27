@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -7,6 +8,7 @@ using Microsoft.Graph.Communications.Common.OData;
 using Microsoft.Graph.Communications.Common.Telemetry;
 using RecordingBot.Model.Constants;
 using RecordingBot.Services.Contract;
+using RecordingBot.Services.Health;
 using RecordingBot.Services.Http.Controllers;
 using System;
 using System.Net;
@@ -87,6 +89,7 @@ namespace RecordingBot.Services.ServiceSetup
             app.UseRouting();
 
             app.MapControllers();
+            app.MapHealthChecks(HttpRouteConstants.HEALTH, new HealthCheckOptions { ResponseWriter = HealthResponseWriter.WriteAsync });
 
             app.Run();
         }

@@ -47,6 +47,7 @@ terminationGracePeriod: 54000
 container:
   env:
     azureSetting:
+      aadTenantId: "" # tenant whose permissions are verified by the health endpoint
       captureEvents: false
       eventsFolder: events
       mediaFolder: archive

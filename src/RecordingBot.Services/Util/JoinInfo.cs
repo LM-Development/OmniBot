@@ -16,9 +16,23 @@ namespace RecordingBot.Services.Util
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(joinURL, nameof(joinURL));
 
+            //// Short URL format. It is matched against the raw URL, because UrlDecode would corrupt passcodes containing '+' or '%26'.
+            //// https://teams.microsoft.com/meet/1234567890123?p=passcode
+
+            var shortMatch = ShortUrlFormat().Match(joinURL);
+            if (shortMatch.Success)
+            {
+                // The service resolves the meeting by its id, there is no thread or organizer information in the URL.
+                return (new ChatInfo(), new JoinMeetingIdMeetingInfo
+                {
+                    JoinMeetingId = shortMatch.Groups["meetingId"].Value,
+                    Passcode = Uri.UnescapeDataString(shortMatch.Groups["passcode"].Value),
+                });
+            }
+
             var decodedURL = WebUtility.UrlDecode(joinURL);
 
-            //// URL being needs to be in this format.
+            //// Otherwise the URL needs to be in this format.
             //// https://teams.microsoft.com/l/meetup-join/19:cd9ce3da56624fe69c9d7cd026f9126d@thread.skype/1509579179399?context={"Tid":"72f988bf-86f1-41af-91ab-2d7cd011db47","Oid":"550fae72-d251-43ec-868c-373732c2704f","MessageId":"1536978844957"}
 
             var match = UrlFormat().Match(decodedURL);
@@ -60,5 +74,8 @@ namespace RecordingBot.Services.Util
 
         [GeneratedRegex("https://teams\\.microsoft\\.com.*/(?<thread>[^/]+)/(?<message>[^/]+)\\?context=(?<context>{.*})")]
         private static partial Regex UrlFormat();
+
+        [GeneratedRegex("^\\s*https://teams\\.microsoft\\.com/meet/(?<meetingId>[0-9]+)/?\\?(?:[^#\\s]*&)?p=(?<passcode>[^&#\\s]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+        private static partial Regex ShortUrlFormat();
     }
 }

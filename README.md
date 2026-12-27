@@ -95,6 +95,7 @@ To explore even more documentation, we advise taking a look at our [documentatio
     AzureSettings__BotName=BOT_NAME
     AzureSettings__AadAppId=BOT_ID
     AzureSettings__AadAppSecret=BOT_SECRET
+    AzureSettings__AadTenantId=TENANT_ID ## the tenant whose permissions are verified by the health endpoint
     AzureSettings__ServiceDnsName=RESERVED_DOMAIN ## e.g. contoso.ngrok.io
     AzureSettings__CertificateThumbprint=THUMBPRINT
     AzureSettings__InstancePublicPort=RESERVED_PORT ## TCP
@@ -182,6 +183,8 @@ Content-Type: application/json
 }
 ```
 
+**Note**: Short meeting links (`https://teams.microsoft.com/meet/<id>?p=<passcode>`) do not contain the tenant of the meeting. For these links the bot uses `AzureSettings__AadTenantId`; to join a meeting hosted in another tenant, add `"TenantId": "<tenant id>"` to the request body.
+
 **Note**: Specifying `DisplayName` means you can not access individual audio streams through `UnmixedAudioBuffers`. This is because when setting `DisplayName`, the bot is joining as a guest participant. Not setting `DisplayName` means the bot joins as a bot and as such, can access the individual audio streams through `UnmixedAudioBuffers`.
 
  You should get back a response looking something like this:
@@ -195,6 +198,23 @@ Content-Type: application/json
 ```
 
 If all was configured correctly, the bot should appear in the meeting as a participant with the name `Bot`.
+
+### Health endpoint
+
+`GET /health` checks whether the bot can authenticate and make calling requests to Microsoft Graph. Locally it is available at `http://localhost:9442/health` (`CallSignalingPort` + 1). On AKS, use `https://<host>/<pod number>/health` to check a specific pod.
+
+The check uses the tenant in `AzureSettings__AadTenantId` and stops at the first step that fails:
+
+| Step            | Verifies                                                                 |
+|-----------------|--------------------------------------------------------------------------|
+| `configuration` | The tenant id and the Graph endpoint are configured.                     |
+| `credentials`   | A token can be acquired with the app id and secret.                      |
+| `permissions`   | The [calling permissions](docs/explanations/recording-bot-permission.md) are granted. |
+| `graphRequest`  | Graph accepts a lookup of a call that does not exist. No call is placed. |
+
+The status code is `200` for `Healthy` and `Degraded`, and `503` for `Unhealthy`. Results are cached for 60 seconds. Error details are only written to the bot's log, because the endpoint does not require authentication.
+
+The check does not cover media ports, the certificate, the notification URL or recording policies. Don't use it as a Kubernetes probe: a Graph outage would then affect all pods at once, including those with ongoing calls.
 
 ### Docker
 
