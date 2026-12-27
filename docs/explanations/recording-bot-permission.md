@@ -37,3 +37,6 @@ Microsoft Entra Id `/adminconsent` endpoint, see [instructions on constructing a
 > [!Note]  
 > Application permissions of a multi tenant app registration must be granted by an administrator of
 > each targeted Microsoft Entra Id tenant.
+
+To verify that the permissions are granted, set `AzureSettings__AadTenantId` to the id of the tenant
+and call the bot's [health endpoint](../../README.md#health-endpoint).

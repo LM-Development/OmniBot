@@ -85,6 +85,8 @@ spec:
             secretKeyRef:
               name: {{ .Values.secrets.resourceName }}
               key: applicationSecret
+        - name: AzureSettings__AadTenantId
+          value: "{{ .Values.container.env.azureSetting.aadTenantId }}"
         - name: AzureSettings__ServicePath
           value: {{ include "ingress.path.withTrailingSlash" . }}
         - name: AzureSettings__ServiceDnsName

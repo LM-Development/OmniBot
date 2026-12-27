@@ -20,6 +20,7 @@ namespace RecordingBot.Services.ServiceSetup
         public MediaPlatformSettings MediaPlatformSettings { get; private set; }
         public string AadAppId { get; set; }
         public string AadAppSecret { get; set; }
+        public string AadTenantId { get; set; }
         public int InstancePublicPort { get; set; }
         public int InstanceInternalPort { get; set; }
         public int CallSignalingPort { get; set; }

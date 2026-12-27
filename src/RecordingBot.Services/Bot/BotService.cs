@@ -93,7 +93,7 @@ namespace RecordingBot.Services.Bot
 
             var (chatInfo, meetingInfo) = JoinInfo.ParseJoinURL(joinCallBody.JoinURL);
 
-            var tenantId = (meetingInfo as OrganizerMeetingInfo).Organizer.GetPrimaryIdentity().GetTenantId();
+            var tenantId = GetMeetingTenantId(meetingInfo, joinCallBody);
             var mediaSession = CreateLocalMediaSession();
 
             var joinParams = new JoinMeetingParameters(chatInfo, meetingInfo, mediaSession)
@@ -118,6 +118,25 @@ namespace RecordingBot.Services.Bot
             statefulCall.GraphLogger.Info($"Call creation complete: {statefulCall.Id}");
 
             return statefulCall;
+        }
+
+        private string GetMeetingTenantId(MeetingInfo meetingInfo, JoinCallBody joinCallBody)
+        {
+            if (meetingInfo is OrganizerMeetingInfo organizerMeetingInfo)
+            {
+                return organizerMeetingInfo.Organizer.GetPrimaryIdentity().GetTenantId();
+            }
+
+            // Short join URLs do not contain the tenant of the meeting.
+            var tenantId = string.IsNullOrWhiteSpace(joinCallBody.TenantId) ? _settings.AadTenantId : joinCallBody.TenantId;
+            if (string.IsNullOrWhiteSpace(tenantId))
+            {
+                throw new ArgumentException(
+                    $"The join URL does not contain a tenant id. Specify {nameof(JoinCallBody.TenantId)} in the request or configure {nameof(AzureSettings)}.{nameof(AzureSettings.AadTenantId)}.",
+                    nameof(joinCallBody));
+            }
+
+            return tenantId;
         }
 
         private ILocalMediaSession CreateLocalMediaSession(Guid mediaSessionId = default)

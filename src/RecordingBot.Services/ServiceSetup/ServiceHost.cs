@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Microsoft.Graph.Communications.Common.Telemetry;
 using RecordingBot.Services.Bot;
 using RecordingBot.Services.Contract;
+using RecordingBot.Services.Health;
 using RecordingBot.Services.Util;
 using System;
 
@@ -27,6 +28,10 @@ namespace RecordingBot.Services.ServiceSetup
             Services.AddSingleton<IAzureSettings>(_ => _.GetRequiredService<AzureSettings>());
             Services.AddSingleton<IEventPublisher, EventGridPublisher>(_ => new EventGridPublisher(_.GetRequiredService<IOptions<AzureSettings>>().Value));
             Services.AddSingleton<IBotService, BotService>();
+
+            Services.AddHttpClient(GraphCallingHealthCheck.HTTP_CLIENT_NAME).RedactLoggedHeaders(["Authorization"]);
+            Services.AddSingleton<GraphCallingHealthCheck>();
+            Services.AddHealthChecks().AddCheck<GraphCallingHealthCheck>(GraphCallingHealthCheck.NAME, timeout: TimeSpan.FromSeconds(15));
 
             return this;
         }
